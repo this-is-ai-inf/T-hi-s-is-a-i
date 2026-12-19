@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1424"><link rel="manifest" href="manifest.webmanifest">
+<title>THIS IS AI — Memory 0.3</title>
+<style>
+:root{--bg:#081321;--panel:#101f33;--panel2:#0a1728;--line:#263d5b;--txt:#edf4ff;--muted:#a9bbd2;--blue:#78a0ff;--green:#39d6ad;--red:#ff7272}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#091525,#0b1b2e);color:var(--txt);font:16px system-ui,sans-serif}
+header{padding:18px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#091525ee;backdrop-filter:blur(10px);z-index:3}
+h1{font-size:22px;margin:0}header small{color:var(--muted)}main{max-width:850px;margin:auto;padding:16px;display:grid;gap:14px}
+nav{display:flex;gap:8px;overflow:auto;padding:2px 0}button,.tab{border:1px solid var(--line);background:#172a43;color:var(--txt);border-radius:12px;padding:11px 14px;font-weight:650;cursor:pointer}
+button.primary{background:var(--blue);color:#071326;border:0}button.danger{background:#472632;border-color:#75404b}button:disabled{opacity:.5}
+.tab.active{background:var(--blue);color:#071326}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+h2{font-size:19px;margin:0 0 12px}p,.hint{color:var(--muted);line-height:1.5}label{display:block;color:var(--muted);margin:10px 0 6px}
+input,textarea,select{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font:inherit}
+textarea{min-height:90px;resize:vertical}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.hidden{display:none!important}.memory{padding:12px;border:1px solid var(--line);border-radius:12px;margin:9px 0;background:#0c1a2b}
+.memory strong{display:block}.memory small{color:var(--muted)}.memory p{margin:6px 0}.pill{font-size:12px;color:#081321;background:var(--green);border-radius:20px;padding:3px 8px}
+#messages{height:43vh;min-height:250px;overflow:auto;background:#091727;border:1px solid var(--line);border-radius:14px;padding:12px}
+.msg{padding:10px 12px;margin:8px 0;border-radius:12px;max-width:95%;white-space:pre-wrap;overflow-wrap:anywhere}.user{background:#24416b;margin-left:auto}.ai{background:#172b40}.status{color:var(--green);font-size:13px}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:12px}
+</style></head>
+<body>
+<header><h1>🧠 THIS IS AI <span style="color:var(--blue)">Memory 0.3</span></h1><small>สมองสนทนา + ความทรงจำระยะยาวในอุปกรณ์</small></header>
+<main>
+<nav>
+<button class="tab active" data-tab="chat">สนทนา</button><button class="tab" data-tab="mem">ความทรงจำ</button><button class="tab" data-tab="settings">ตั้งค่า AI</button>
+</nav>
+<section id="chat" class="card">
+<h2>💬 สนทนากับ THIS IS AI</h2><div id="messages" aria-live="polite"></div>
+<label>ข้อความของผู้สร้าง</label><textarea id="prompt" placeholder="พิมพ์ข้อความ... (ถ้าต้องการบันทึกความจำ พิมพ์ว่า: จำไว้ว่าฉันชอบ...)"></textarea>
+<div class="row"><button class="primary" id="send">ส่งข้อความ</button><button id="stop">หยุด</button><button id="clearChat">ล้างหน้าจอสนทนา</button></div>
+<p class="hint">AI จะได้รับความทรงจำที่เปิดใช้งานทุกครั้งที่สนทนา หากพิมพ์ “จำไว้ว่า...” ระบบจะบันทึกข้อความนั้นลงในเครื่องโดยอัตโนมัติ</p><div class="status" id="chatStatus"></div>
+</section>
+<section id="mem" class="card hidden">
+<h2>📚 ศูนย์ความทรงจำ</h2><p>ข้อมูลเก็บในเบราว์เซอร์ของอุปกรณ์นี้ ไม่ได้ซิงก์ขึ้นคลาวด์</p>
+<label>เพิ่มความทรงจำ</label><input id="memTitle" placeholder="หัวข้อ เช่น สิ่งที่ผู้สร้างชอบ">
+<label>รายละเอียด</label><textarea id="memBody" placeholder="เขียนข้อมูลที่ต้องการให้ AI จำ"></textarea>
+<div class="row"><select id="memType"><option>ความชอบ</option><option>ข้อมูลผู้สร้าง</option><option>เป้าหมาย</option><option>โครงการ</option><option>ความรู้</option><option>อื่น ๆ</option></select><button class="primary" id="addMem">บันทึกความทรงจำ</button></div>
+<label>ค้นหาความทรงจำ</label><input id="searchMem" placeholder="พิมพ์คำค้น...">
+<div id="memoryList"></div>
+<div class="row"><button id="exportMem">ส่งออกข้อมูลสำรอง</button><button id="importBtn">นำเข้าข้อมูล</button><button class="danger" id="deleteAll">ลบความทรงจำทั้งหมด</button><input id="importFile" type="file" accept="application/json" class="hidden"></div>
+</section>
+<section id="settings" class="card hidden">
+<h2>⚙️ ตั้งค่าการเชื่อมต่อสมอง AI</h2>
+<label>API Endpoint</label><input id="endpoint" placeholder="https://openrouter.ai/api/v1/chat/completions">
+<label>API Key</label><input id="apiKey" type="password" placeholder="วาง API Key ที่นี่">
+<label>ชื่อโมเดล</label><input id="model" placeholder="openrouter/free">
+<label>ชื่อที่ AI ใช้เรียกผู้สร้าง</label><input id="creator" value="ผู้สร้าง">
+<div class="row"><button class="primary" id="saveSettings">บันทึกการตั้งค่า</button><button id="testSettings">ทดสอบการเชื่อมต่อ</button></div>
+<p class="hint">คำเตือน: API Key ถูกเก็บใน localStorage ของเบราว์เซอร์นี้ เหมาะสำหรับทดลองส่วนตัวเท่านั้น อย่าใช้คีย์ที่มีวงเงินสูงหรือแชร์ไฟล์นี้ให้ผู้อื่น</p><div class="status" id="settingsStatus"></div>
+</section>
+<footer>THIS IS AI • รุ่นทดลอง 0.3 • สำรองข้อมูลเป็นประจำ</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let memories=get('tia_memories',[]), history=get('tia_history',[]), controller=null;
+let cfg=get('tia_config',{endpoint:'https://openrouter.ai/api/v1/chat/completions',apiKey:'',model:'openrouter/free',creator:'ผู้สร้าง'});
+function loadCfg(){ $('endpoint').value=cfg.endpoint;$('apiKey').value=cfg.apiKey;$('model').value=cfg.model;$('creator').value=cfg.creator; }
+function tabs(){document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');['chat','mem','settings'].forEach(x=>$(x).classList.toggle('hidden',x!==b.dataset.tab));if(b.dataset.tab==='mem')renderMem();});}
+function renderChat(){ $('messages').innerHTML='';history.slice(-30).forEach(m=>addBubble(m.role,m.content,false));$('messages').scrollTop=$('messages').scrollHeight;}
+function addBubble(role,content,save=true){let d=document.createElement('div');d.className='msg '+(role==='user'?'user':'ai');d.textContent=content;$('messages').appendChild(d);$('messages').scrollTop=$('messages').scrollHeight;if(save){history.push({role,content});history=history.slice(-30);set('tia_history',history);}}
+function renderMem(){memories=get('tia_memories',[]);let q=$('searchMem').value.toLowerCase();$('memoryList').innerHTML='';let filtered=memories.filter(m=>(m.title+' '+m.body+' '+m.type).toLowerCase().includes(q));if(!filtered.length){$('memoryList').innerHTML='<p>ยังไม่มีความทรงจำที่ตรงกับคำค้น</p>';return;}filtered.forEach(m=>{let d=document.createElement('div');d.className='memory';let title=document.createElement('strong');title.textContent=m.title+' ';let pill=document.createElement('span');pill.className='pill';pill.textContent=m.type;title.appendChild(pill);let p=document.createElement('p');p.textContent=m.body;let small=document.createElement('small');small.textContent=new Date(m.created).toLocaleString('th-TH');let row=document.createElement('div');row.className='row';let toggle=document.createElement('button');toggle.textContent=m.active?'ปิดใช้':'เปิดใช้';toggle.onclick=()=>{m.active=!m.active;set('tia_memories',memories);renderMem();};let del=document.createElement('button');del.className='danger';del.textContent='ลบ';del.onclick=()=>{if(confirm('ลบความทรงจำนี้หรือไม่?')){memories=memories.filter(x=>x.id!==m.id);set('tia_memories',memories);renderMem();}};row.append(toggle,del);d.append(title,p,small,row);$('memoryList').appendChild(d);});}
+function addMemory(title,body,type='อื่น ๆ'){if(!body.trim())return;memories=get('tia_memories',[]);if(memories.some(m=>m.body.trim()===body.trim()))return;memories.unshift({id:Date.now()+'_'+Math.random().toString(16).slice(2),title:title||'บันทึกจากบทสนทนา',body:body.trim(),type,active:true,created:new Date().toISOString()});set('tia_memories',memories);renderMem();}
+$('addMem').onclick=()=>{if(!$('memBody').value.trim()){alert('กรุณากรอกรายละเอียด');return;}addMemory($('memTitle').value,$('memBody').value,$('memType').value);$('memTitle').value='';$('memBody').value='';};
+$('searchMem').oninput=renderMem;
+function memoryPrompt(){return memories.filter(m=>m.active).slice(0,50).map((m,i)=>`${i+1}. [${m.type}] ${m.title}: ${m.body}`).join('\\n');}
+async function send(){let text=$('prompt').value.trim();if(!text||!cfg.apiKey){$('chatStatus').textContent='กรุณากรอกข้อความและตั้งค่า API Key ก่อน';return;}
+$('prompt').value='';addBubble('user',text);
+if(/^(จำไว้ว่า|จำไว้ว่าฉัน|บันทึกความจำ[:：]?)/.test(text)){let body=text.replace(/^(จำไว้ว่า|จำไว้ว่าฉัน|บันทึกความจำ[:：]?)/,'').trim();if(body)addMemory('บันทึกจากผู้สร้าง',body,'ข้อมูลผู้สร้าง');}
+controller=new AbortController();$('chatStatus').textContent='กำลังคิด...';$('send').disabled=true;
+let sys=`คุณคือ THIS IS AI ผู้ช่วยหลักของระบบ ให้เรียกผู้ใช้ว่า “${cfg.creator||'ผู้สร้าง'}” ตอบภาษาไทยอย่างสุภาพและตรงประเด็น ความทรงจำต่อไปนี้เป็นบริบทที่ผู้สร้างอนุญาตให้ใช้ หากข้อมูลขัดแย้งกันให้ถามยืนยัน อย่าอ้างว่าจำสิ่งที่ไม่มีในรายการได้:\\n${memoryPrompt()||'ยังไม่มีความทรงจำที่บันทึกไว้'}`;
+try{let res=await fetch(cfg.endpoint,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.apiKey},body:JSON.stringify({model:cfg.model,messages:[{role:'system',content:sys},...history.slice(-20)]}),signal:controller.signal});let data=await res.json();if(!res.ok)throw new Error(data.error?.message||'HTTP '+res.status);let answer=data.choices?.[0]?.message?.content;if(Array.isArray(answer))answer=answer.map(x=>x.text||'').join('\\n');if(!answer)throw new Error('ไม่พบข้อความตอบกลับจากโมเดล');addBubble('assistant',answer);$('chatStatus').textContent='ตอบกลับสำเร็จ';}
+catch(e){$('chatStatus').textContent=e.name==='AbortError'?'หยุดการตอบแล้ว':'เกิดข้อผิดพลาด: '+e.message;}
+finally{$('send').disabled=false;controller=null;}}
+$('send').onclick=send;$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+$('stop').onclick=()=>controller?.abort();$('clearChat').onclick=()=>{if(confirm('ล้างประวัติสนทนาที่เก็บในเครื่องหรือไม่?')){history=[];set('tia_history',history);renderChat();}};
+$('saveSettings').onclick=()=>{cfg={endpoint:$('endpoint').value.trim(),apiKey:$('apiKey').value.trim(),model:$('model').value.trim(),creator:$('creator').value.trim()||'ผู้สร้าง'};set('tia_config',cfg);$('settingsStatus').textContent='บันทึกการตั้งค่าแล้ว';};
+$('testSettings').onclick=async()=>{$('saveSettings').click();$('settingsStatus').textContent='กำลังทดสอบ...';try{let r=await fetch(cfg.endpoint,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.apiKey},body:JSON.stringify({model:cfg.model,messages:[{role:'user',content:'ตอบคำว่า เชื่อมต่อสำเร็จ'}]})});let d=await r.json();if(!r.ok)throw Error(d.error?.message||r.status);$('settingsStatus').textContent='เชื่อมต่อสำเร็จ: '+(d.choices?.[0]?.message?.content||'ได้รับคำตอบ');}catch(e){$('settingsStatus').textContent='ทดสอบไม่สำเร็จ: '+e.message;}};
+$('exportMem').onclick=()=>{let blob=new Blob([JSON.stringify({memories,history,config:{...cfg,apiKey:''}},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='THIS_IS_AI_backup.json';a.click();URL.revokeObjectURL(a.href);};
+$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{let x=JSON.parse(await e.target.files[0].text());if(Array.isArray(x.memories)){memories=[...x.memories,...memories];set('tia_memories',memories);renderMem();alert('นำเข้าความทรงจำแล้ว');}}catch{alert('ไฟล์ไม่ถูกต้อง');}e.target.value='';};
+$('deleteAll').onclick=()=>{if(confirm('ยืนยันลบความทรงจำทั้งหมด? การกระทำนี้ย้อนกลับไม่ได้')){memories=[];set('tia_memories',memories);renderMem();}};
+tabs();loadCfg();renderChat();renderMem();
+</script></body></html>
